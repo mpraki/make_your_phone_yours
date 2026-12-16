@@ -11,6 +11,7 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -19,5 +20,10 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Make Your Phone Yours"
+rootProject.name = "MakeYourPhoneYours"
 include(":app")
+include(":core:common")
+include(":core:feature-api")
+include(":core:ui")
+include(":feature:blocker")
+include(":feature:news")

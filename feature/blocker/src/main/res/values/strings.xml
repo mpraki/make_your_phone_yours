@@ -1,0 +1,4 @@
+<resources>
+    <string name="blocker_accessibility_service_label">Make Your Phone Yours Blocker</string>
+    <string name="blocker_accessibility_service_description">Tracks active foreground app and browser website time to enforce your daily app and website limits.</string>
+</resources>
