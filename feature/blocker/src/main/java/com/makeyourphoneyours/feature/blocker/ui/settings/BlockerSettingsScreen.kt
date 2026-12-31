@@ -130,7 +130,7 @@ fun BlockerSettingsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                text = "When enabled, opening Android Settings to turn off Accessibility, force-stop, or uninstall this app requires waiting through your Patience Gate (unlocks Settings for 5 minutes).",
+                                text = "When enabled, opening Android Settings or App Uninstall requires waiting through your Patience Gate (unlocks Settings for 5 minutes).",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

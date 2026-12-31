@@ -66,6 +66,7 @@ import kotlin.math.max
 fun RuleDetailScreen(
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
+    onOpenWebsite: (Long, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RuleDetailViewModel = hiltViewModel(),
 ) {
@@ -208,7 +209,14 @@ fun RuleDetailScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             ruleWithDetails.targets.forEach { target ->
-                                TargetBadgeChip(target = target)
+                                TargetBadgeChip(
+                                    target = target,
+                                    onClick = if (target.targetType == TargetType.WEBSITE) {
+                                        { onOpenWebsite(rule.id, target.identifier) }
+                                    } else {
+                                        null
+                                    },
+                                )
                             }
                         }
                     }
@@ -277,7 +285,10 @@ fun RuleDetailScreen(
 }
 
 @Composable
-private fun TargetBadgeChip(target: RuleTargetEntity) {
+private fun TargetBadgeChip(
+    target: RuleTargetEntity,
+    onClick: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val appDrawable: Drawable? = remember(target.identifier, target.targetType) {
         if (target.targetType == TargetType.APP) {
@@ -291,8 +302,17 @@ private fun TargetBadgeChip(target: RuleTargetEntity) {
     }
 
     AssistChip(
-        onClick = {},
-        label = { Text(target.displayName) },
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null || target.targetType == TargetType.APP,
+        label = {
+            Text(
+                if (target.targetType == TargetType.WEBSITE) {
+                    "Open ${target.displayName}"
+                } else {
+                    target.displayName
+                },
+            )
+        },
         leadingIcon = {
             when {
                 bitmap != null -> Image(

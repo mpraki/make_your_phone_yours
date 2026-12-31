@@ -4,14 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/**
- * Listens for device boot so the app initializes cleanly alongside the system-restarted
- * AccessibilityService.
- */
+/** Restarts the UsageStats foreground monitor after device reboot when Usage Access is granted. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            // AccessibilityService is re-bound automatically by Android when enabled.
+            UsageMonitorService.startIfPermitted(context)
         }
     }
 }

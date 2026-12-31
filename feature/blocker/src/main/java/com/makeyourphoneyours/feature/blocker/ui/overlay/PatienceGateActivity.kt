@@ -58,7 +58,7 @@ class PatienceGateActivity : ComponentActivity() {
                         PatienceGateContent(
                             totalSeconds = waitSeconds,
                             reasons = listOf(
-                                "Accessing protected Android Settings (Accessibility / App Info / Uninstall)",
+                                "Accessing protected Android Settings (App Info / Uninstall)",
                             ),
                             confirmLabel = "Unlock Settings (5 mins)",
                             cancelLabel = "Cancel & Go Home",

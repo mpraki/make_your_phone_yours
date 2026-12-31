@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -38,10 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.makeyourphoneyours.core.ui.components.StatusChip
+import com.makeyourphoneyours.feature.blocker.service.UsageMonitorService
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +63,7 @@ fun PermissionsScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                UsageMonitorService.startIfPermitted(context)
                 status = PermissionChecker.check(context)
             }
         }
@@ -91,14 +93,14 @@ fun PermissionsScreen(
         ) {
             item {
                 PermissionStepCard(
-                    title = "1. Accessibility Service",
-                    badge = if (status.accessibilityEnabled) "Enabled" else "Required",
-                    isGranted = status.accessibilityEnabled,
-                    description = "Detects foreground apps and browser URLs so daily timers count accurately and block when time runs out.",
-                    actionLabel = if (status.accessibilityEnabled) "Open Settings" else "Enable Accessibility",
+                    title = "1. Usage Access",
+                    badge = if (status.usageAccessGranted) "Enabled" else "Required",
+                    isGranted = status.usageAccessGranted,
+                    description = "Detects foreground Android apps to track daily timers. Google Pay and banking safe — no Accessibility Service is used.",
+                    actionLabel = if (status.usageAccessGranted) "Open Settings" else "Enable Usage Access",
                     onAction = {
                         context.startActivity(
-                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             },
                         )
@@ -111,7 +113,7 @@ fun PermissionsScreen(
                     title = "2. Display Over Other Apps",
                     badge = if (status.overlayAllowed) "Allowed" else "Required",
                     isGranted = status.overlayAllowed,
-                    description = "Allows launching the Time's Up screen reliably when an app or website reaches its limit.",
+                    description = "Allows launching the Time's Up screen reliably when an app reaches its daily limit.",
                     actionLabel = if (status.overlayAllowed) "Review Setting" else "Allow Overlay",
                     onAction = {
                         context.startActivity(
@@ -131,7 +133,7 @@ fun PermissionsScreen(
                     title = "3. Notifications",
                     badge = if (status.notificationsGranted) "Allowed" else "Recommended",
                     isGranted = status.notificationsGranted,
-                    description = "Sends 5-minute and 1-minute warnings before an app or site is blocked for the day.",
+                    description = "Shows the quiet background monitor status plus 5-minute and 1-minute warnings before limits are reached.",
                     actionLabel = if (status.notificationsGranted) "Manage" else "Allow Notifications",
                     onAction = {
                         if (!status.notificationsGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -153,7 +155,7 @@ fun PermissionsScreen(
                     title = "4. Battery Optimization",
                     badge = if (status.ignoringBatteryOptimizations) "Unrestricted" else "Optional",
                     isGranted = status.ignoringBatteryOptimizations,
-                    description = "Prevents aggressive OEM task killers (Samsung, Xiaomi, OnePlus) from stopping background tracking.",
+                    description = "Prevents aggressive OEM task killers (Samsung, Xiaomi, OnePlus) from stopping background app monitoring.",
                     actionLabel = if (status.ignoringBatteryOptimizations) "Already Unrestricted" else "Disable Optimization",
                     onAction = {
                         val intent = if (!status.ignoringBatteryOptimizations) {
@@ -180,6 +182,30 @@ fun PermissionsScreen(
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "How Website Blocking Works",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "Timed websites (like x.com) open inside this app's built-in Timed WebView so they can be tracked accurately without Accessibility or a VPN. To stop bypassing limits in Chrome, block those domains in Android Private DNS (e.g., NextDNS or AdGuard DNS).",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            item {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
@@ -187,7 +213,7 @@ fun PermissionsScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            text = "If your phone pauses Accessibility services after a few hours (common on Xiaomi/MIUI, OnePlus/OxygenOS, or Samsung), also allow Autostart / Unrestricted background usage in App Info.",
+                            text = "If your phone pauses the background monitor after a few hours (common on Xiaomi/MIUI, OnePlus/OxygenOS, or Samsung), also allow Autostart / Unrestricted background usage in App Info.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -1,58 +1,57 @@
 package com.makeyourphoneyours.feature.blocker.ui.permissions
 
 import android.Manifest
-import android.content.ComponentName
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
-import android.text.TextUtils
 import androidx.core.content.ContextCompat
-import com.makeyourphoneyours.feature.blocker.service.BlockerAccessibilityService
+import com.makeyourphoneyours.feature.blocker.service.UsageMonitorService
 
 data class BlockerPermissionStatus(
-    val accessibilityEnabled: Boolean,
+    val usageAccessGranted: Boolean,
     val overlayAllowed: Boolean,
     val notificationsGranted: Boolean,
     val ignoringBatteryOptimizations: Boolean,
+    val monitorServiceRunning: Boolean,
 ) {
     val allRequiredGranted: Boolean
-        get() = accessibilityEnabled && overlayAllowed
+        get() = usageAccessGranted && overlayAllowed
 }
 
 object PermissionChecker {
 
     fun check(context: Context): BlockerPermissionStatus {
         return BlockerPermissionStatus(
-            accessibilityEnabled = isAccessibilityServiceEnabled(context),
+            usageAccessGranted = hasUsageAccess(context),
             overlayAllowed = Settings.canDrawOverlays(context),
             notificationsGranted = hasNotificationPermission(context),
             ignoringBatteryOptimizations = isIgnoringBatteryOptimizations(context),
+            monitorServiceRunning = UsageMonitorService.isRunning,
         )
     }
 
-    fun isAccessibilityServiceEnabled(context: Context): Boolean {
-        val enabled = Settings.Secure.getInt(
-            context.contentResolver,
-            Settings.Secure.ACCESSIBILITY_ENABLED,
-            0,
+    fun hasUsageAccess(context: Context): Boolean {
+        val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
+        val mode = appOps.unsafeCheckOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            context.packageName,
         )
-        if (enabled != 1) return false
-
-        val expectedComponent = ComponentName(context, BlockerAccessibilityService::class.java)
-        val enabledServices = Settings.Secure.getString(
-            context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-
-        val splitter = TextUtils.SimpleStringSplitter(':')
-        splitter.setString(enabledServices)
-        while (splitter.hasNext()) {
-            val componentName = ComponentName.unflattenFromString(splitter.next())
-            if (componentName == expectedComponent) return true
+        return when (mode) {
+            AppOpsManager.MODE_ALLOWED -> true
+            AppOpsManager.MODE_DEFAULT -> {
+                val usm = context.getSystemService(UsageStatsManager::class.java) ?: return false
+                val now = System.currentTimeMillis()
+                val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 86_400_000L, now)
+                !stats.isNullOrEmpty()
+            }
+            else -> false
         }
-        return false
     }
 
     fun hasNotificationPermission(context: Context): Boolean {

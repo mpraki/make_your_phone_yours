@@ -2,19 +2,25 @@ package com.makeyourphoneyours.feature.blocker.ui.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,7 +52,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makeyourphoneyours.core.common.DurationFormatters
 import com.makeyourphoneyours.core.ui.components.ProgressMetricBar
 import com.makeyourphoneyours.core.ui.components.StatusChip
+import com.makeyourphoneyours.feature.blocker.data.db.TargetType
 import com.makeyourphoneyours.feature.blocker.data.model.LimitValues
+import com.makeyourphoneyours.feature.blocker.service.UsageMonitorService
 import com.makeyourphoneyours.feature.blocker.ui.patience.PatienceGateDialog
 import com.makeyourphoneyours.feature.blocker.ui.permissions.PermissionChecker
 
@@ -56,6 +64,7 @@ fun BlockerDashboardScreen(
     onBack: () -> Unit,
     onAddRule: () -> Unit,
     onOpenRuleDetail: (Long) -> Unit,
+    onOpenWebsite: (Long, String) -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,6 +78,7 @@ fun BlockerDashboardScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                UsageMonitorService.startIfPermitted(context)
                 permissionStatus = PermissionChecker.check(context)
             }
         }
@@ -146,7 +156,7 @@ fun BlockerDashboardScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(
-                                    text = "Enable Accessibility Service and Display Over Other Apps to track and block apps/websites.",
+                                    text = "Enable Usage Access and Display Over Other Apps to track and block apps safely with Google Pay.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -186,6 +196,7 @@ fun BlockerDashboardScreen(
                     DashboardRuleCard(
                         item = item,
                         onOpen = { onOpenRuleDetail(item.ruleWithDetails.rule.id) },
+                        onOpenWebsite = { domain -> onOpenWebsite(item.ruleWithDetails.rule.id, domain) },
                         onToggle = { enabled -> viewModel.onToggleRule(item.ruleWithDetails, enabled) },
                     )
                 }
@@ -194,10 +205,12 @@ fun BlockerDashboardScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DashboardRuleCard(
     item: DashboardRuleItem,
     onOpen: () -> Unit,
+    onOpenWebsite: (String) -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
     val rule = item.ruleWithDetails.rule
@@ -289,6 +302,29 @@ private fun DashboardRuleCard(
                         isWarning = item.remainingSeconds in 1..300,
                         isExceeded = item.remainingSeconds == 0,
                     )
+                }
+            }
+
+            val websiteTargets = targets.filter { it.targetType == TargetType.WEBSITE }
+            if (websiteTargets.isNotEmpty()) {
+                Spacer(modifier = Modifier.size(2.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    websiteTargets.forEach { webTarget ->
+                        AssistChip(
+                            onClick = { onOpenWebsite(webTarget.identifier) },
+                            label = { Text("Open ${webTarget.displayName}") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Language,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }

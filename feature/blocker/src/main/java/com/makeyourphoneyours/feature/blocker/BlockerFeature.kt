@@ -17,6 +17,9 @@ import com.makeyourphoneyours.feature.blocker.ui.detail.RuleDetailScreen
 import com.makeyourphoneyours.feature.blocker.ui.editor.RuleEditorScreen
 import com.makeyourphoneyours.feature.blocker.ui.permissions.PermissionsScreen
 import com.makeyourphoneyours.feature.blocker.ui.settings.BlockerSettingsScreen
+import com.makeyourphoneyours.feature.blocker.ui.web.TimedWebViewScreen
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,12 +29,18 @@ object BlockerRoutes {
     const val SETTINGS = "blocker/settings"
     const val DETAIL = "blocker/detail/{ruleId}"
     const val EDITOR = "blocker/editor?ruleId={ruleId}"
+    const val TIMED_WEB = "blocker/web/{ruleId}/{domain}"
 
     fun detail(ruleId: Long) = "blocker/detail/$ruleId"
     fun editor(ruleId: Long? = null) = if (ruleId != null && ruleId > 0L) {
         "blocker/editor?ruleId=$ruleId"
     } else {
         "blocker/editor"
+    }
+
+    fun timedWeb(ruleId: Long, domain: String): String {
+        val encoded = URLEncoder.encode(domain, StandardCharsets.UTF_8.name())
+        return "blocker/web/$ruleId/$encoded"
     }
 }
 
@@ -61,6 +70,7 @@ class BlockerFeature @Inject constructor() : AppFeature {
                 onBack = { navController.popBackStack() },
                 onAddRule = { navController.navigate(BlockerRoutes.editor()) },
                 onOpenRuleDetail = { ruleId -> navController.navigate(BlockerRoutes.detail(ruleId)) },
+                onOpenWebsite = { ruleId, domain -> navController.navigate(BlockerRoutes.timedWeb(ruleId, domain)) },
                 onOpenPermissions = { navController.navigate(BlockerRoutes.PERMISSIONS) },
                 onOpenSettings = { navController.navigate(BlockerRoutes.SETTINGS) },
             )
@@ -83,6 +93,7 @@ class BlockerFeature @Inject constructor() : AppFeature {
             RuleDetailScreen(
                 onBack = { navController.popBackStack() },
                 onEdit = { ruleId -> navController.navigate(BlockerRoutes.editor(ruleId)) },
+                onOpenWebsite = { ruleId, domain -> navController.navigate(BlockerRoutes.timedWeb(ruleId, domain)) },
             )
         }
 
@@ -96,6 +107,19 @@ class BlockerFeature @Inject constructor() : AppFeature {
             ),
         ) {
             RuleEditorScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = BlockerRoutes.TIMED_WEB,
+            arguments = listOf(
+                navArgument("ruleId") { type = NavType.LongType },
+                navArgument("domain") { type = NavType.StringType },
+            ),
+        ) {
+            TimedWebViewScreen(
+                onBack = { navController.popBackStack() },
+                onEditRule = { ruleId -> navController.navigate(BlockerRoutes.editor(ruleId)) },
+            )
         }
     }
 }

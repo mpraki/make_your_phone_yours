@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.makeyourphoneyours.core.common.DurationFormatters
 import com.makeyourphoneyours.core.ui.components.StatusChip
+import com.makeyourphoneyours.feature.blocker.service.UsageMonitorService
 import com.makeyourphoneyours.feature.blocker.ui.permissions.PermissionChecker
 
 @Composable
@@ -39,14 +40,15 @@ fun BlockerHubCard(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var accessibilityEnabled by remember {
-        mutableStateOf(PermissionChecker.isAccessibilityServiceEnabled(context))
+    var usageAccessGranted by remember {
+        mutableStateOf(PermissionChecker.hasUsageAccess(context))
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                accessibilityEnabled = PermissionChecker.isAccessibilityServiceEnabled(context)
+                UsageMonitorService.startIfPermitted(context)
+                usageAccessGranted = PermissionChecker.hasUsageAccess(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -89,13 +91,13 @@ fun BlockerHubCard(
                 }
 
                 StatusChip(
-                    text = if (accessibilityEnabled) "Active" else "Setup needed",
-                    containerColor = if (accessibilityEnabled) {
+                    text = if (usageAccessGranted) "Active" else "Setup needed",
+                    containerColor = if (usageAccessGranted) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
-                    contentColor = if (accessibilityEnabled) {
+                    contentColor = if (usageAccessGranted) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
                         MaterialTheme.colorScheme.onErrorContainer
